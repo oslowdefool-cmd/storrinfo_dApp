@@ -9,7 +9,7 @@
 <body>
 
     <h2>Store Info dApp</h2>
-    
+
     <p>Stored Word: <span id="output">Loading...</span></p>
     <p>Stored Number: <span id="number">Loading...</span></p>
 
@@ -28,7 +28,7 @@
         let signer;
         let contract;
 
-        const contractAddress = "0xfa3Ec6871bBE67CddA1F5f87df8F608F8e428DE1";  // Replace this after deployment
+        const contractAddress = "0xfa3Ec6871bBE67CddA1F5f87df8F608F8e428DE1";
         const abi = [
             { "inputs": [{ "internalType": "string", "name": "newOutput", "type": "string" }], "name": "Set_Word", "outputs": [], "stateMutability": "nonpayable", "type": "function" },
             { "inputs": [{ "internalType": "int256", "name": "newNumber", "type": "int256" }], "name": "Set_Number", "outputs": [], "stateMutability": "nonpayable", "type": "function" },
@@ -38,15 +38,50 @@
 
         async function connectWallet() {
             if (window.ethereum) {
+
+                // Force switch to Sepolia
+                try {
+                    await window.ethereum.request({
+                        method: 'wallet_switchEthereumChain',
+                        params: [{ chainId: '0xaa36a7' }]
+                    });
+                } catch (switchError) {
+                    if (switchError.code === 4902) {
+                        try {
+                            await window.ethereum.request({
+                                method: 'wallet_addEthereumChain',
+                                params: [{
+                                    chainId: '0xaa36a7',
+                                    chainName: 'Sepolia Testnet',
+                                    nativeCurrency: {
+                                        name: 'SepoliaETH',
+                                        symbol: 'ETH',
+                                        decimals: 18
+                                    },
+                                    rpcUrls: ['https://rpc.sepolia.org'],
+                                    blockExplorerUrls: ['https://sepolia.etherscan.io']
+                                }]
+                            });
+                        } catch (addError) {
+                            console.error("Failed to add Sepolia network", addError);
+                            alert("Please add Sepolia network to MetaMask manually.");
+                            return;
+                        }
+                    } else {
+                        console.error("Failed to switch network", switchError);
+                        alert("Please switch to Sepolia network in MetaMask.");
+                        return;
+                    }
+                }
+
                 provider = new ethers.providers.Web3Provider(window.ethereum);
                 signer = provider.getSigner();
                 contract = new ethers.Contract(contractAddress, abi, signer);
-                
-                // Request account access
+
                 try {
                     await window.ethereum.request({ method: 'eth_requestAccounts' });
-                    document.getElementById('connectWalletButton').style.display = 'none';  // Hide the button after connecting
-                    getValues();  // Load contract values after connection
+                    document.getElementById('connectWalletButton').style.display = 'none';
+                    getValues();
                     console.log("Wallet connected:", await signer.getAddress());
                 } catch (err) {
                     console.error("Connection failed", err);
@@ -71,9 +106,9 @@
             try {
                 const newWord = document.getElementById("newWord").value;
                 const tx = await contract.Set_Word(newWord);
-                await tx.wait();  // Wait for confirmation
+                await tx.wait();
                 alert("Word updated!");
-                getValues();  // Refresh values
+                getValues();
             } catch (error) {
                 console.error("Error setting word:", error);
             }
@@ -83,19 +118,18 @@
             try {
                 const newNumber = document.getElementById("newNumber").value;
                 const tx = await contract.Set_Number(newNumber);
-                await tx.wait();  // Wait for confirmation
+                await tx.wait();
                 alert("Number updated!");
-                getValues();  // Refresh values
+                getValues();
             } catch (error) {
                 console.error("Error setting number:", error);
             }
         }
 
-        // Try to load contract values if wallet is already connected
         if (window.ethereum && window.ethereum.selectedAddress) {
             connectWallet();
         } else {
-            document.getElementById('connectWalletButton').style.display = 'block';  // Show connect button if not connected
+            document.getElementById('connectWalletButton').style.display = 'block';
         }
     </script>
 
